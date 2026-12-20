@@ -63,15 +63,22 @@ if (!reducedMotion) {
 
 const revealElements = document.querySelectorAll(".reveal, .image-reveal");
 if ("IntersectionObserver" in window && !reducedMotion) {
+  // A fully clipped .image-reveal has no visible area, so its unclipped parent is observed instead.
+  const revealTargets = new Map();
+  revealElements.forEach((element) => {
+    const trigger = element.classList.contains("image-reveal") ? element.parentElement : element;
+    if (!revealTargets.has(trigger)) revealTargets.set(trigger, []);
+    revealTargets.get(trigger).push(element);
+  });
   const observer = new IntersectionObserver((entries, currentObserver) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
+        revealTargets.get(entry.target).forEach((element) => element.classList.add("is-visible"));
         currentObserver.unobserve(entry.target);
       }
     });
   }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
-  revealElements.forEach((element) => observer.observe(element));
+  revealTargets.forEach((_, trigger) => observer.observe(trigger));
 } else {
   revealElements.forEach((element) => element.classList.add("is-visible"));
 }
